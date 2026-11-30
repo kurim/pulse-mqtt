@@ -7,6 +7,13 @@ Versions of the Rust app follow `year.month.patch`.
 
 ## [Unreleased]
 
+## [2026.11.7] - 2026-11-30
+
+### Fixed
+
+- The tray icon no longer disappears and comes back after saving settings or sensors. Changes are applied
+  in place; only a changed MQTT port, topic or login still restarts the app.
+
 ## [2026.11.6] - 2026-11-30
 
 ### Added
