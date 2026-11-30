@@ -15,6 +15,7 @@ Rust rewrite of the earlier .NET app, which stays available on the
 | CPU temperature and power (AMD Ryzen) | [PawnIO](https://pawnio.eu/) |
 | CPU and case fans (Nuvoton NCT6799D only) | PawnIO |
 | GPU load, clock, power, temperature, fan | AMD ADLX or NVIDIA NVML |
+| GPU load only (Intel and others) | Windows performance counters |
 | Drive temperature | Windows |
 
 Intel CPU temperature and power are not supported yet, and the NVIDIA path is untested.
