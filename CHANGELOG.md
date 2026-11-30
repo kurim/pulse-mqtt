@@ -7,6 +7,8 @@ Versions of the Rust app follow `year.month.patch`.
 
 ## [Unreleased]
 
+## [2026.11.6] - 2026-11-30
+
 ### Added
 
 - GPU load on Intel graphics (and other GPUs without NVML or ADLX), read from the Windows
