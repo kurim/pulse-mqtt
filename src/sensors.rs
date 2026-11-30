@@ -73,7 +73,7 @@ impl Sensors {
         let (load, processors) = self.load.read();
         let ram = system::memory();
         let fans = self.fans.as_ref().and_then(fans::SuperIo::read);
-        let g = self.gpu.as_ref().map(gpu::Gpu::read).unwrap_or_default();
+        let g = self.gpu.as_mut().map(gpu::Gpu::read).unwrap_or_default();
 
         let reading = |id: &str, group, kind, value| Reading {
             id: id.to_owned(),

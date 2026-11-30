@@ -7,6 +7,11 @@ Versions of the Rust app follow `year.month.patch`.
 
 ## [Unreleased]
 
+### Added
+
+- GPU load on Intel graphics (and other GPUs without NVML or ADLX), read from the Windows
+  "GPU Engine" counters that Task Manager uses. Other GPU values stay empty for these.
+
 ## [2026.11.5] - 2026-11-28
 
 ### Added
