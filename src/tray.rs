@@ -12,7 +12,11 @@ use std::{
     os::windows::process::CommandExt,
     process::{Command, Stdio},
     ptr::{null, null_mut},
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering},
+        mpsc::{Receiver, Sender, channel},
+    },
     thread,
     time::Duration,
 };
@@ -37,6 +41,8 @@ const WM_TRAY: u32 = WM_APP + 1;
 const WM_SAVED: u32 = WM_APP + 2;
 /// Posted when a new version has been installed.
 const WM_UPDATED: u32 = WM_APP + 3;
+/// Posted by `refresh`: new tooltip and language are waiting in `PENDING`.
+const WM_REFRESH: u32 = WM_APP + 4;
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const ICON_ID: u32 = 1;
 const SEPARATOR: usize = 0;
@@ -67,7 +73,7 @@ fn entry(id: usize, icon: char, text: &str, enabled: bool) -> Entry {
 
 pub enum Event {
     Quit,
-    /// Settings changed: the app has to start again.
+    /// Settings were saved: read them again.
     Reload,
     /// Autostart was set up: continue with the copy in Program Files.
     Switch,
@@ -145,6 +151,15 @@ fn with_state<T>(f: impl FnOnce(&mut State) -> T) -> Option<T> {
     STATE.with(|s| s.borrow_mut().as_mut().map(f))
 }
 
+static PENDING: Mutex<Option<(String, Language)>> = Mutex::new(None);
+static WINDOW: AtomicUsize = AtomicUsize::new(0);
+
+/// Updates tooltip and menu language of the running icon without recreating it.
+pub fn refresh(tooltip: String, language: Language) {
+    *PENDING.lock().unwrap() = Some((tooltip, language));
+    post(WINDOW.load(Ordering::Relaxed), WM_REFRESH);
+}
+
 const CLASS: &str = "PulseMqttTray";
 
 /// Whether a tray icon of this app exists, in any process.
@@ -206,6 +221,7 @@ fn run(events: Sender<Event>, tooltip: String, language: Language, auto_update: 
         }
         // Explorer is not elevated; let its restart notice through when we are.
         ChangeWindowMessageFilterEx(window, taskbar_created, MSGFLT_ALLOW, null_mut());
+        WINDOW.store(window as usize, Ordering::Relaxed);
         add_icon(window);
         if auto_update && update::configured() {
             update_automatically(window);
@@ -228,10 +244,7 @@ fn icon_data(window: HWND) -> NOTIFYICONDATAW {
     data
 }
 
-unsafe fn add_icon(window: HWND) {
-    let mut data = icon_data(window);
-    data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
-    data.uCallbackMessage = WM_TRAY;
+fn set_tip(data: &mut NOTIFYICONDATAW) {
     if let Some(tooltip) = with_state(|s| s.tooltip.clone()) {
         // Zip stops one short, so the terminating NUL stays.
         let room = data.szTip.len() - 1;
@@ -239,6 +252,13 @@ unsafe fn add_icon(window: HWND) {
             *to = from;
         }
     }
+}
+
+unsafe fn add_icon(window: HWND) {
+    let mut data = icon_data(window);
+    data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+    data.uCallbackMessage = WM_TRAY;
+    set_tip(&mut data);
     // SAFETY: resource 1 is the embedded icon; `data` is fully initialised.
     unsafe {
         let dpi = windows_sys::Win32::UI::HiDpi::GetDpiForWindow(window);
@@ -292,9 +312,25 @@ unsafe extern "system" fn window_proc(
             WM_SAVED => {
                 with_state(|s| s.window_open = false);
                 match wparam as i32 {
-                    gui::SAVED => finish(window, Event::Reload),
+                    // The icon stays; the app applies the new settings in place or restarts.
+                    gui::SAVED => {
+                        with_state(|s| s.events.send(Event::Reload).ok());
+                    }
                     gui::INSTALLED => finish(window, Event::Switch),
                     _ => {}
+                }
+                0
+            }
+            WM_REFRESH => {
+                if let Some((tooltip, language)) = PENDING.lock().unwrap().take() {
+                    with_state(|s| {
+                        s.tooltip = tooltip;
+                        s.language = language;
+                    });
+                    let mut data = icon_data(window);
+                    data.uFlags = NIF_TIP | NIF_SHOWTIP;
+                    set_tip(&mut data);
+                    Shell_NotifyIconW(NIM_MODIFY, &data);
                 }
                 0
             }

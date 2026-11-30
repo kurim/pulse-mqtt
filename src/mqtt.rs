@@ -12,6 +12,7 @@ use std::{
     thread,
 };
 
+#[derive(PartialEq)]
 pub struct Settings {
     pub port: u16,
     pub topic: String,
