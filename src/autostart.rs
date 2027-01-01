@@ -196,6 +196,7 @@ fn task_xml(user: &str, program: &Path) -> String {
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>4</Priority>
     <RestartOnFailure><Interval>PT1M</Interval><Count>3</Count></RestartOnFailure>
   </Settings>
   <Actions Context="Author">
@@ -262,6 +263,8 @@ mod tests {
         let xml = task_xml(r"PC\a&b", &program());
         assert!(xml.contains(r"<UserId>PC\a&amp;b</UserId>"));
         assert!(xml.contains("<RunLevel>HighestAvailable</RunLevel>"));
+        // The scheduler's default (7) is below normal and starves the app under load.
+        assert!(xml.contains("<Priority>4</Priority>"));
         assert!(xml.contains(r"<Command>C:\Program Files\PulseMQTT-Rust\pulsemqtt.exe</Command>"));
         assert!(user().unwrap().contains('\\'));
     }
