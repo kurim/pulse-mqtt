@@ -7,6 +7,16 @@ Versions of the Rust app follow `year.month.patch`.
 
 ## [Unreleased]
 
+## [2027.1.1] - 2027-01-01
+
+### Fixed
+
+- Values no longer stop arriving when the CPU is under heavy load. The autostart task ran at
+  below-normal priority and Windows could throttle the app as a background process; it now runs
+  at normal task priority, the process raises itself to above normal and opts out of throttling.
+  Existing installs get the priority fix at once; the task itself is updated on the next
+  autostart setup.
+
 ## [2026.11.7] - 2026-11-30
 
 ### Fixed

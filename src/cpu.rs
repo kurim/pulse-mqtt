@@ -45,7 +45,7 @@ impl AmdCpu {
         // The 32-bit counter wraps; wrapping_sub handles one wrap between two reads.
         let joules = f64::from(now.0.wrapping_sub(before)) * self.joules_per_count;
         let seconds = now.1.duration_since(since).as_secs_f64();
-        (seconds > 0.0).then(|| joules / seconds)
+        (seconds > 0.0).then_some(joules / seconds)
     }
 }
 

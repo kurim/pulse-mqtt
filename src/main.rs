@@ -34,8 +34,10 @@ use windows_sys::Win32::{
         Console::{AllocConsole, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE, SetStdHandle},
         LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, SetDefaultDllDirectories},
         Threading::{
-            GetCurrentProcess, OpenProcess, PROCESS_SYNCHRONIZE, SetProcessWorkingSetSize,
-            WaitForSingleObject,
+            ABOVE_NORMAL_PRIORITY_CLASS, GetCurrentProcess, OpenProcess,
+            PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+            PROCESS_POWER_THROTTLING_STATE, PROCESS_SYNCHRONIZE, ProcessPowerThrottling,
+            SetPriorityClass, SetProcessInformation, SetProcessWorkingSetSize, WaitForSingleObject,
         },
     },
     UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext},
@@ -127,6 +129,26 @@ fn trim_memory() {
     unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX) };
 }
 
+/// Under heavy CPU load a normal-priority (or, from the task scheduler, below-normal) process
+/// is starved or throttled as a background app, and the display stops getting values.
+fn keep_responsive() {
+    let state = PROCESS_POWER_THROTTLING_STATE {
+        Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+        StateMask: 0, // 0 with the bit in ControlMask = never throttle
+    };
+    // SAFETY: the pseudo handle of this process and a struct of the size passed in.
+    unsafe {
+        SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
+        SetProcessInformation(
+            GetCurrentProcess(),
+            ProcessPowerThrottling,
+            (&raw const state).cast(),
+            size_of_val(&state) as u32,
+        );
+    }
+}
+
 /// Without a console, an error that stops the app would otherwise go unnoticed.
 fn main() {
     if let Err(e) = run() {
@@ -207,6 +229,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     // SAFETY: plain call before any window exists; keeps the tray menu sharp.
     unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
 
+    keep_responsive();
     update::clean_up();
     if autostart::installed()
         && autostart::possible()
