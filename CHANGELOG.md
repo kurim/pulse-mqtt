@@ -7,6 +7,8 @@ Versions of the Rust app follow `year.month.patch`.
 
 ## [Unreleased]
 
+## [2027.1.1] - 2027-01-01
+
 ### Fixed
 
 - Values no longer stop arriving when the CPU is under heavy load. The autostart task ran at
