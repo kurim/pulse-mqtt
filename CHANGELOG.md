@@ -7,6 +7,13 @@ Versions of the Rust app follow `year.month.patch`.
 
 ## [Unreleased]
 
+## [2027.1.2] - 2027-01-01
+
+### Fixed
+
+- After an automatic update the app restarts into the new version again. Since 2026.11.7 it only
+  reloaded its settings, so the old program kept running from its `.old` file without a tray icon.
+
 ## [2027.1.1] - 2027-01-01
 
 ### Fixed

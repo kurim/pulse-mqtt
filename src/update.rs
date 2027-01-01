@@ -53,6 +53,23 @@ pub fn install(release: &Release) -> Result<(), String> {
     replace(&exe, &program)
 }
 
+/// The updated program. While running, it is the renamed ".old" file, so go back to the name.
+pub fn program() -> std::path::PathBuf {
+    let exe = std::env::current_exe().unwrap_or_default();
+    restored(&exe)
+}
+
+fn restored(exe: &Path) -> std::path::PathBuf {
+    if exe
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("old"))
+    {
+        exe.with_extension("exe")
+    } else {
+        exe.to_owned()
+    }
+}
+
 /// Removes the previous program left behind by an update. It may still be running.
 pub fn clean_up() {
     if let Ok(exe) = std::env::current_exe() {
@@ -196,6 +213,18 @@ mod tests {
         let other = KeyPair::generate_unencrypted_keypair().unwrap();
         let other = other.pk.to_box().unwrap().into_string();
         assert!(check(&other, b"program", "1.2.0").is_err());
+    }
+
+    #[test]
+    fn restart_uses_the_new_program_not_the_old_one() {
+        assert_eq!(
+            restored(Path::new(r"C:\a\pulsemqtt.old")),
+            Path::new(r"C:\a\pulsemqtt.exe")
+        );
+        assert_eq!(
+            restored(Path::new(r"C:\a\pulsemqtt.exe")),
+            Path::new(r"C:\a\pulsemqtt.exe")
+        );
     }
 
     #[test]
