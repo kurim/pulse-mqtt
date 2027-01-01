@@ -1308,7 +1308,7 @@ dependencies = [
 
 [[package]]
 name = "pulsemqtt"
-version = "2026.11.7"
+version = "2027.1.1"
 dependencies = [
  "adlx-lite",
  "embed-resource",
