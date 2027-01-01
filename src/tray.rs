@@ -77,6 +77,8 @@ pub enum Event {
     Reload,
     /// Autostart was set up: continue with the copy in Program Files.
     Switch,
+    /// A new version was installed: restart into it.
+    Updated,
 }
 
 /// What the menu depends on.
@@ -335,7 +337,7 @@ unsafe extern "system" fn window_proc(
                 0
             }
             WM_UPDATED => {
-                finish(window, Event::Reload);
+                finish(window, Event::Updated);
                 0
             }
             _ if Some(message) == with_state(|s| s.taskbar_created) => {

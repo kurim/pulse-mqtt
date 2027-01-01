@@ -334,6 +334,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 serial = serial_output(&config);
                 tray::refresh(tooltip(&config, broker.is_some()), config.language);
             }
+            Ok(tray::Event::Updated) => return Ok(start_again(update::program())?),
             Ok(tray::Event::Switch) => return Ok(start_again(autostart::program())?),
             Err(RecvTimeoutError::Timeout) => {}
             // The tray thread is gone; keep publishing.
